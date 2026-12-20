@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/", include("standings.urls")),
     path("api/", include("players.urls")),
     path("api/", include("visitors.urls")),
+    path("api/", include("poll.urls")),
 ]
 
 if settings.DEBUG:
