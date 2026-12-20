@@ -85,3 +85,64 @@ class PollTests(APITestCase):
         with self.settings(POLL_LIMIT_PER_IP=2):
             codes = [self.vote(ip="3.3.3.3", fingerprint=f"{n}" * 64).status_code for n in range(4)]
         self.assertEqual(codes[-1], 429)
+
+
+class MyVoteTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.a = Team.objects.create(name="Alpha")
+        self.b = Team.objects.create(name="Beta")
+
+    def call(self, method, path, visitor_id, fingerprint=FP, ip="1.1.1.1", **extra):
+        body = {"visitor_id": visitor_id, "fingerprint": fingerprint, **extra}
+        return getattr(self.client, method)(path, body, format="json", REMOTE_ADDR=ip)
+
+    def vote(self, team, visitor_id, **kwargs):
+        return self.call("post", "/api/poll/vote/", visitor_id, team=team.id, **kwargs)
+
+    def test_me_is_null_before_voting_and_the_team_after(self):
+        v = vid()
+        self.assertIsNone(self.call("post", "/api/poll/me/", v).json()["my_vote"])
+        self.vote(self.b, v)
+        self.assertEqual(self.call("post", "/api/poll/me/", v).json()["my_vote"], self.b.id)
+
+    def test_me_recognises_a_cleared_storage(self):
+        self.vote(self.b, vid())
+        response = self.call("post", "/api/poll/me/", vid())  # a new id, same device and network
+        self.assertEqual(response.json()["my_vote"], self.b.id)
+
+    def test_me_does_not_mix_up_other_networks(self):
+        self.vote(self.b, vid())
+        response = self.call("post", "/api/poll/me/", vid(), ip="2.2.2.2")
+        self.assertIsNone(response.json()["my_vote"])
+
+    def test_results_carry_my_vote(self):
+        v = vid()
+        self.assertEqual(self.vote(self.a, v).json()["my_vote"], self.a.id)
+        repeat = self.vote(self.b, v)
+        self.assertEqual(repeat.status_code, 409)
+        self.assertEqual(repeat.json()["my_vote"], self.a.id)
+        self.assertIsNone(self.client.get("/api/poll/").json()["my_vote"])
+
+    def test_cancelling_removes_the_vote_and_allows_a_new_one(self):
+        v = vid()
+        self.vote(self.a, v)
+        response = self.call("delete", "/api/poll/vote/", v)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["total"], 0)
+        self.assertEqual(Vote.objects.count(), 0)
+        self.assertEqual(self.vote(self.b, v).status_code, 201)
+
+    def test_cancelling_without_a_vote_is_harmless(self):
+        self.vote(self.a, vid(), ip="5.5.5.5")
+        response = self.call("delete", "/api/poll/vote/", vid(), fingerprint=FP2, ip="6.6.6.6")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_me_is_limited(self):
+        with self.settings(POLL_STATUS_LIMIT_PER_IP=2):
+            codes = [
+                self.call("post", "/api/poll/me/", vid(), ip="7.7.7.7").status_code
+                for _ in range(3)
+            ]
+        self.assertEqual(codes, [200, 200, 429])
