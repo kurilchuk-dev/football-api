@@ -226,6 +226,9 @@ VISIT_LOG_LIMIT_TOTAL = env.int("VISIT_LOG_LIMIT_TOTAL", default=5000)
 POLL_MAX_VOTES_PER_IP = env.int("POLL_MAX_VOTES_PER_IP", default=3)  # shared Wi-Fi; 0 = no cap
 POLL_LIMIT_PER_IP = env.int("POLL_LIMIT_PER_IP", default=30)  # attempts per hour
 POLL_LIMIT_TOTAL = env.int("POLL_LIMIT_TOTAL", default=600)
+# Asking "did I vote?" happens on every visit of the home page, so it has its own, wider limit.
+POLL_STATUS_LIMIT_PER_IP = env.int("POLL_STATUS_LIMIT_PER_IP", default=200)
+POLL_STATUS_LIMIT_TOTAL = env.int("POLL_STATUS_LIMIT_TOTAL", default=5000)
 GEOIP_DB_PATH = Path(env("GEOIP_DB_PATH", default=str(BASE_DIR / "geoip" / "GeoLite2-City.mmdb")))
 MAXMIND_ACCOUNT_ID = env("MAXMIND_ACCOUNT_ID", default="")
 MAXMIND_LICENSE_KEY = env("MAXMIND_LICENSE_KEY", default="")
