@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "matches",
     "players",
     "visitors",
+    "poll",
 ]
 
 REST_FRAMEWORK = {
@@ -221,6 +222,10 @@ VISIT_PING_LIMIT_PER_IP = env.int("VISIT_PING_LIMIT_PER_IP", default=30)
 VISIT_PING_LIMIT_TOTAL = env.int("VISIT_PING_LIMIT_TOTAL", default=600)
 VISIT_LOG_LIMIT_PER_IP = env.int("VISIT_LOG_LIMIT_PER_IP", default=600)
 VISIT_LOG_LIMIT_TOTAL = env.int("VISIT_LOG_LIMIT_TOTAL", default=5000)
+# Poll "which team do you support": one vote per person is enforced in poll/services.py.
+POLL_MAX_VOTES_PER_IP = env.int("POLL_MAX_VOTES_PER_IP", default=3)  # shared Wi-Fi; 0 = no cap
+POLL_LIMIT_PER_IP = env.int("POLL_LIMIT_PER_IP", default=30)  # attempts per hour
+POLL_LIMIT_TOTAL = env.int("POLL_LIMIT_TOTAL", default=600)
 GEOIP_DB_PATH = Path(env("GEOIP_DB_PATH", default=str(BASE_DIR / "geoip" / "GeoLite2-City.mmdb")))
 MAXMIND_ACCOUNT_ID = env("MAXMIND_ACCOUNT_ID", default="")
 MAXMIND_LICENSE_KEY = env("MAXMIND_LICENSE_KEY", default="")
